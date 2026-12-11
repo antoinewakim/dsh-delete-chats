@@ -1,0 +1,39 @@
+{
+  "name": "dsh-delete-chats",
+  "version": "1.0.0",
+  "description": "Adds a Delete option to every chat in DeepSeek Harness.",
+  "type": "module",
+  "license": "MIT",
+  "author": "antoinewakim",
+  "homepage": "https://github.com/antoinewakim/dsh-delete-chats#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/antoinewakim/dsh-delete-chats.git" },
+  "bugs": "https://github.com/antoinewakim/dsh-delete-chats/issues",
+  "keywords": ["deepseek-harness", "dsh", "dsh-plugin", "delete", "sessions"],
+  "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0" },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "trash.js", "client.js", "cordis.patch.yml"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ]
+    }
+  },
+  "peerDependencies": { "@deepseek-ai/dsh-typert-protocol": "*" },
+  "peerDependenciesMeta": { "@deepseek-ai/dsh-typert-protocol": { "optional": true } }
+}
