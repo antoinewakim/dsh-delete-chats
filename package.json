@@ -1,6 +1,6 @@
 {
   "name": "dsh-delete-chats",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Adds a Delete option to every chat in DeepSeek Harness.",
   "type": "module",
   "license": "MIT",

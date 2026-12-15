@@ -4,15 +4,13 @@ DeepSeek Harness can archive a chat but not delete it. This add-on puts a **Dele
 
 ![The Delete option in a chat's menu](https://raw.githubusercontent.com/antoinewakim/dsh-delete-chats/main/screenshot.jpg)
 
-> **Not in a release yet:** the v1.0.0 download below still moves chats to a `session-trash` folder and offers Undo. The permanent delete described here is on `main`.
-
 ## Install
 
 1. In DeepSeek Harness, click **Plugins** on the left.
 2. Click **Add plugin** and paste this:
 
    ```
-   https://github.com/antoinewakim/dsh-delete-chats/releases/download/v1.0.0/dsh-delete-chats.tgz
+   https://github.com/antoinewakim/dsh-delete-chats/releases/download/v2.0.0/dsh-delete-chats.tgz
    ```
 
 3. Install it, then choose **Enable now**.
