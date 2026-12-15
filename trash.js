@@ -1,5 +1,4 @@
-// Moves chat files into the trash folder and back. No app dependencies, so it can be tested alone.
-import { existsSync } from 'node:fs'
+// Deletes chat files for good. No app dependencies, so it can be tested alone.
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 
@@ -30,51 +29,35 @@ export function chatFolder(snapshot) {
   return folder
 }
 
-async function move(from, to) {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await rename(from, to)
-    } catch (error) {
-      // Antivirus and indexers can hold a file for a moment on Windows.
-      if (attempt >= 5 || !['EBUSY', 'EPERM', 'EACCES'].includes(error.code)) throw error
-      await new Promise((done) => setTimeout(done, 100 * (attempt + 1)))
-    }
-  }
+/** Permanently delete one file or folder. A path that is already gone counts as deleted. */
+export function deleteForGood(path) {
+  // Antivirus and indexers can hold a file for a moment on Windows, hence the retries.
+  return rm(path, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 })
 }
 
-/** Move every source into one new folder under `trashRoot`; on failure everything is put back. */
-export async function moveToTrash(trashRoot, id, sources) {
-  assertId(id)
-  const deletedAt = new Date().toISOString()
-  const folder = join(trashRoot, `${deletedAt.replace(/[:.]/g, '-')}-${id}`)
-  const moves = sources.map((from, index) => ({ from, name: `${index}-${basename(from)}` }))
-  await mkdir(folder, { recursive: true })
-  await writeFile(join(folder, 'restore.json'), JSON.stringify({ sessionId: id, deletedAt, moves }, null, 2))
-  const done = []
+/** The disposer of the live app effect with this label, or undefined. */
+export function findEffect(ctx, label) {
+  const effect = Symbol.for('cordis.effect')
+  for (const runtime of ctx.registry.values()) {
+    for (const fiber of runtime.fibers) {
+      for (const dispose of fiber._disposables ?? []) if (dispose[effect]?.label === label) return dispose
+    }
+  }
+  return undefined
+}
+
+/** Wait for `task`, but no longer than `ms`. Its failure is passed on only while waiting. */
+export async function settledWithin(task, ms) {
+  let timer
+  const limit = new Promise((done) => { timer = setTimeout(done, ms) })
   try {
-    for (const entry of moves) {
-      await move(entry.from, join(folder, entry.name))
-      done.push(entry)
-    }
-  } catch (error) {
-    for (const entry of done.reverse()) await move(join(folder, entry.name), entry.from)
-    await rm(folder, { recursive: true, force: true })
-    throw error
+    await Promise.race([task, limit])
+  } finally {
+    clearTimeout(timer)
   }
-  return { folder, moves }
 }
 
-/** Put a trashed chat back where it was. Never overwrites an existing file or folder. */
-export async function restoreFromTrash({ folder, moves }) {
-  for (const { from } of moves) if (existsSync(from)) throw new Error(`Something already exists at ${from}`)
-  for (const { from, name } of moves) {
-    await mkdir(dirname(from), { recursive: true })
-    await move(join(folder, name), from)
-  }
-  await rm(folder, { recursive: true, force: true })
-}
-
-/** Chats that were open when deleted; their files move once the app has let go of them. */
+/** Deletions still to finish; the files go once the app has let go of them. */
 export class PendingList {
   constructor(trashRoot) {
     this.file = join(trashRoot, 'pending.json')

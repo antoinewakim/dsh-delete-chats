@@ -4,6 +4,8 @@ DeepSeek Harness can archive a chat but not delete it. This add-on puts a **Dele
 
 ![The Delete option in a chat's menu](https://raw.githubusercontent.com/antoinewakim/dsh-delete-chats/main/screenshot.jpg)
 
+> **Not in a release yet:** the v1.0.0 download below still moves chats to a `session-trash` folder and offers Undo. The permanent delete described here is on `main`.
+
 ## Install
 
 1. In DeepSeek Harness, click **Plugins** on the left.
@@ -19,29 +21,26 @@ If Delete doesn't show up, restart the app.
 
 ## Use
 
-Click `…` next to a chat (or right-click it) → **Delete** → **Delete**. Clicked by mistake? Press **Undo** in the message that pops up.
+Click `…` next to a chat (or right-click it) → **Delete** → **Delete**. This cannot be undone.
 
-## Where deleted chats go
+## What gets deleted
 
-Into a `session-trash` folder, so nothing is lost by accident:
+- The chat's folder in `.dsh/sessions`
+- Its cached copy in `.dsh/storages/session_projcache`
+- The same for its subagent chats
 
-- Windows: `C:\Users\<you>\.dsh\session-trash`
-- Mac and Linux: `~/.dsh/session-trash`
-
-**Deleted chats keep using disk space until you empty that folder yourself.**
-
-To bring one back later, close the app, open the chat's folder in `session-trash` and look at `restore.json`. For each item, move `name` back to its `from` location (dropping the number at the front). The chat will be under your archived chats.
+Attachments stay, because chats can share them, and the chat's id stays in the app's archived list. Chats that v1.0.0 moved to `.dsh/session-trash` stay there until you empty that folder yourself.
 
 ## Good to know
 
-- A chat you've opened since starting the app leaves your list at once, but its files move the next time the app starts.
+- An open chat is closed first. If it does not stop within 10 seconds, its files are deleted as soon as it does, or the next time the app starts.
 - Deleting a running chat stops it.
 - Subagent chats go with their main chat. Forked chats stay.
 - Made for DeepSeek Harness 0.2 (0.2.2-rc.5 and later). Tested on Windows.
 
 ## Uninstall
 
-**Plugins** → Delete chats add-on (`dsh-delete-chats`) → uninstall. Your trash folder stays.
+**Plugins** → Delete chats add-on (`dsh-delete-chats`) → uninstall.
 
 ## License
 

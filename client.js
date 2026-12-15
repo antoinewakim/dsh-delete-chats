@@ -1,4 +1,4 @@
-// The on-screen half: the Delete menu item, its confirmation window, and the Undo message.
+// The on-screen half: the Delete menu item and its confirmation window.
 // Plain JavaScript in the app's module format; there is no build step.
 window.__ModuleLoader__.load({ id: 'dsh-delete-chats', factory: (require) => {
   const React = require('react')
@@ -7,14 +7,14 @@ window.__ModuleLoader__.load({ id: 'dsh-delete-chats', factory: (require) => {
   const NS = 'deleteChats'
 
   const en = {
-    menu: 'Delete', title: 'Delete this chat?', cancel: 'Cancel', close: 'Close', confirm: 'Delete', undo: 'Undo',
-    body: '“{title}” will be removed from your list. Anything it is doing right now will stop. Its files move to the session-trash folder.',
-    done: 'Chat deleted', failed: 'Could not delete this chat', undoFailed: 'Could not bring the chat back', restored: 'Chat restored',
+    menu: 'Delete', title: 'Delete this chat permanently?', cancel: 'Cancel', close: 'Close', confirm: 'Delete',
+    body: '“{title}” will be removed from your list. Anything it is doing right now will stop. Its files are deleted for good. This cannot be undone.',
+    done: 'Chat deleted', scheduled: 'Chat removed. Its files will be deleted when it finishes closing.', failed: 'Could not delete this chat',
   }
   const zh = {
-    menu: '删除', title: '删除此会话？', cancel: '取消', close: '关闭', confirm: '删除', undo: '撤销',
-    body: '“{title}”将从列表中移除，正在进行的任务会停止，文件会移到 session-trash 文件夹。',
-    done: '会话已删除', failed: '无法删除此会话', undoFailed: '无法恢复会话', restored: '会话已恢复',
+    menu: '删除', title: '永久删除此会话？', cancel: '取消', close: '关闭', confirm: '删除',
+    body: '“{title}”将从列表中移除，正在进行的任务会停止，文件将被永久删除，且无法恢复。',
+    done: '会话已删除', scheduled: '会话已移除，其文件将在会话关闭后删除。', failed: '无法删除此会话',
   }
 
   function apply(ctx) {
@@ -32,24 +32,17 @@ window.__ModuleLoader__.load({ id: 'dsh-delete-chats', factory: (require) => {
       return result.value
     }
 
-    async function undo(sessionId) {
-      await call('undo', sessionId)
-      await ctx.sessions.refresh()
-      ctx.contextMenus.notify(t('restored'), true)
-    }
-
     async function remove(sessionId) {
       // The app's own archive also closes the chat if it is the one on screen.
       await ctx.uiWorkspace.archiveSession(sessionId, { stopActivity: true })
+      let state
       try {
-        await call('trash', sessionId)
+        state = (await call('deleteForever', sessionId)).state
       } catch (error) {
         await ctx.uiWorkspace.unarchiveSession(sessionId).catch(() => {})
         throw error
       }
-      ctx.contextMenus.notify(t('done'), true, {
-        label: t('undo'), failureLabel: t('undoFailed'), run: () => undo(sessionId),
-      })
+      ctx.contextMenus.notify(t(state === 'deleted' ? 'done' : 'scheduled'), true)
     }
 
     function Form({ target }) {

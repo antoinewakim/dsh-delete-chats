@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { assertId, chatFolder, family, moveToTrash, PendingList, restoreFromTrash } from '../trash.js'
+import { assertId, chatFolder, deleteForGood, family, findEffect, PendingList, settledWithin } from '../trash.js'
 
 async function setup() {
   const home = await mkdtemp(join(tmpdir(), 'delete-chats-'))
@@ -36,27 +36,35 @@ test('takes subagents along but leaves forks alone', () => {
   assert.deepEqual(family('a', list), ['a', 'sub', 'subsub'])
 })
 
-test('moves a chat to the trash and back', async () => {
+test('deletes a chat for good and leaves its neighbours alone', async () => {
   const { chat, trash } = await setup()
-  const entry = await moveToTrash(trash, 'session-a', [chat])
+  const other = join(chat, '..', 'session-b')
+  await mkdir(other)
+  await deleteForGood(chat)
   assert.equal(existsSync(chat), false)
-  await restoreFromTrash(entry)
-  assert.equal(await readFile(join(chat, 'log'), 'utf8'), 'hello')
-  assert.deepEqual(await readdir(trash), [])
+  assert.equal(existsSync(other), true)
+  assert.equal(existsSync(trash), false)
 })
 
-test('puts everything back when a move fails', async () => {
-  const { chat, trash } = await setup()
-  await assert.rejects(moveToTrash(trash, 'session-a', [chat, join(chat, '..', 'missing')]))
-  assert.equal(existsSync(join(chat, 'log')), true)
+test('deleting something already gone is fine', async () => {
+  const { chat } = await setup()
+  await deleteForGood(chat)
+  await deleteForGood(chat)
 })
 
-test('never overwrites when restoring', async () => {
-  const { chat, trash } = await setup()
-  const entry = await moveToTrash(trash, 'session-a', [chat])
-  await mkdir(chat)
-  await assert.rejects(restoreFromTrash(entry))
-  assert.equal(existsSync(join(entry.folder, '0-session-a', 'log')), true)
+test("finds only the asked-for chat's teardown", () => {
+  const effect = (label) => Object.assign(() => {}, { [Symbol.for('cordis.effect')]: { label } })
+  const a = effect('agentLoop.lifecycle(a)')
+  const b = effect('agentLoop.lifecycle(b)')
+  const ctx = { registry: new Map([[1, { fibers: [{ _disposables: [() => {}, a] }] }], [2, { fibers: [{ _disposables: [b] }, {}] }]]) }
+  assert.equal(findEffect(ctx, 'agentLoop.lifecycle(b)'), b)
+  assert.equal(findEffect(ctx, 'agentLoop.lifecycle(c)'), undefined)
+})
+
+test('waits for a chat to close, but not forever', async () => {
+  await settledWithin(new Promise(() => {}), 10)
+  await settledWithin(undefined, 1000)
+  await assert.rejects(settledWithin(Promise.reject(new Error('no')), 1000))
 })
 
 test('remembers open chats, and survives a damaged list', async () => {
