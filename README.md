@@ -2,7 +2,7 @@
 
 DeepSeek Harness can archive a chat but not delete it. This add-on puts a **Delete** option in every chat's `…` menu.
 
-![The Delete option in a chat's menu](https://raw.githubusercontent.com/wanocap/dsh-delete-chats/main/screenshot.jpg)
+![The Delete option in a chat's menu](https://raw.githubusercontent.com/antoinewakim/dsh-delete-chats/main/screenshot.jpg)
 
 ## Install
 
@@ -10,7 +10,7 @@ DeepSeek Harness can archive a chat but not delete it. This add-on puts a **Dele
 2. Click **Add plugin** and paste this:
 
    ```
-   https://github.com/wanocap/dsh-delete-chats/releases/download/v2.0.0/dsh-delete-chats.tgz
+   https://github.com/antoinewakim/dsh-delete-chats/releases/download/v2.0.0/dsh-delete-chats.tgz
    ```
 
 3. Install it, then choose **Enable now**.
