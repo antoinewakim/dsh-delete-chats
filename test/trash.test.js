@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { assertId, chatFolder, deleteForGood, family, findEffect, PendingList, settledWithin } from '../trash.js'
+import { assertId, deleteForGood, family, findEffect, settledWithin } from '../trash.js'
 
 async function setup() {
   const home = await mkdtemp(join(tmpdir(), 'delete-chats-'))
@@ -19,21 +19,15 @@ test('refuses ids that could point somewhere else', () => {
   assertId('session-250a0aea-6e2a')
 })
 
-test("refuses a file that is not in the chat's own folder", () => {
-  const at = (path) => ({ header: { id: 'session-a' }, location: { path } })
-  assert.throws(() => chatFolder(at(join('/', 'home', 'documents', 'log'))))
-  assert.ok(chatFolder(at(join('/', 'sessions', 'session-a', 'log'))).endsWith('session-a'))
-  assert.equal(chatFolder(undefined), undefined)
-})
-
-test('takes subagents along but leaves forks alone', () => {
+test('takes subagents and side chats along but leaves forks alone', () => {
   const list = [
-    { header: { id: 'a' } },
-    { header: { id: 'sub', origin: 'subagent', parentSession: 'a' } },
-    { header: { id: 'subsub', origin: 'subagent', parentSession: 'sub' } },
-    { header: { id: 'fork', origin: 'fork', parentSession: 'a' } },
+    { id: 'a' },
+    { id: 'sub', origin: 'subagent', parentSession: 'a' },
+    { id: 'subsub', origin: 'subagent', parentSession: 'sub' },
+    { id: 'side', origin: 'side', parentSession: 'a' },
+    { id: 'fork', origin: 'fork', parentSession: 'a' },
   ]
-  assert.deepEqual(family('a', list), ['a', 'sub', 'subsub'])
+  assert.deepEqual(family('a', list), ['a', 'sub', 'side', 'subsub'])
 })
 
 test('deletes a chat for good and leaves its neighbours alone', async () => {
@@ -65,15 +59,4 @@ test('waits for a chat to close, but not forever', async () => {
   await settledWithin(new Promise(() => {}), 10)
   await settledWithin(undefined, 1000)
   await assert.rejects(settledWithin(Promise.reject(new Error('no')), 1000))
-})
-
-test('remembers open chats, and survives a damaged list', async () => {
-  const { trash } = await setup()
-  const list = new PendingList(trash)
-  await list.add('session-a')
-  await list.add('session-b')
-  await list.remove('session-a')
-  assert.deepEqual(await list.read(), ['session-b'])
-  await writeFile(list.file, '{oops')
-  assert.deepEqual(await list.read(), [])
 })

@@ -10,7 +10,7 @@ DeepSeek Harness can archive a chat but not delete it. This add-on puts a **Dele
 2. Click **Add plugin** and paste this:
 
    ```
-   https://github.com/antoinewakim/dsh-delete-chats/releases/download/v2.0.0/dsh-delete-chats.tgz
+   https://github.com/antoinewakim/dsh-delete-chats/releases/download/v3.1.0/dsh-delete-chats.tgz
    ```
 
 3. Install it, then choose **Enable now**.
@@ -23,18 +23,31 @@ Click `…` next to a chat (or right-click it) → **Delete** → **Delete**. Th
 
 ## What gets deleted
 
-- The chat's folder in `.dsh/sessions`
-- Its cached copy in `.dsh/storages/session_projcache`
-- The same for its subagent chats
+For the chat and its subagent and side chats:
 
-Attachments stay, because chats can share them, and the chat's id stays in the app's archived list. Chats that v1.0.0 moved to `.dsh/session-trash` stay there until you empty that folder yourself.
+- The conversation itself, in `.dsh/sessions`
+- Attached images and files that no other chat uses
+- Its cached copies, and its text in the app's search index
+- Long tool outputs saved in the system's temporary folder
+- Unsent drafts
+
+An attachment that another chat uses stays until the last of those chats is deleted. If another chat's file is damaged, the add-on cannot tell what it uses, so it keeps the attachments and says so.
+
+## What stays
+
+- Files the AI made or changed in your own folders, and scheduled tasks
+- Forks of the chat
+- Anything already sent to an online AI provider, and your own backups
+- Chats that v1.0.0 moved to `.dsh/session-trash`, until you empty that folder yourself
+
+This is normal deletion, not secure erasing: recovery software may still find pieces on the disk.
 
 ## Good to know
 
-- An open chat is closed first. If it does not stop within 10 seconds, its files are deleted as soon as it does, or the next time the app starts.
+- An open chat is closed first. If it does not stop in time, nothing is deleted and you can try again.
 - Deleting a running chat stops it.
 - Subagent chats go with their main chat. Forked chats stay.
-- Made for DeepSeek Harness 0.2 (0.2.2-rc.5 and later). Tested on Windows.
+- Made for DeepSeek Harness 0.4 (0.4.0-rc.2 and later). On 0.2, use [v2.0.0](https://github.com/antoinewakim/dsh-delete-chats/releases/tag/v2.0.0). Tested on Windows.
 
 ## Uninstall
 

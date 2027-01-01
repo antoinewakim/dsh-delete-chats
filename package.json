@@ -1,6 +1,6 @@
 {
   "name": "dsh-delete-chats",
-  "version": "2.0.0",
+  "version": "3.1.0",
   "description": "Adds a Delete option to every chat in DeepSeek Harness.",
   "type": "module",
   "license": "MIT",
@@ -9,13 +9,13 @@
   "repository": { "type": "git", "url": "git+https://github.com/antoinewakim/dsh-delete-chats.git" },
   "bugs": "https://github.com/antoinewakim/dsh-delete-chats/issues",
   "keywords": ["deepseek-harness", "dsh", "dsh-plugin", "delete", "sessions"],
-  "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0" },
+  "engines": { "dsh": ">=0.4.0-rc.2 <0.5.0" },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./package.json": "./package.json"
   },
-  "files": ["index.js", "trash.js", "client.js", "cordis.patch.yml"],
+  "files": ["index.js", "trash.js", "traces.js", "client.js", "cordis.patch.yml"],
   "scripts": { "test": "node --test test/*.test.js" },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },

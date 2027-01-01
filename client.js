@@ -8,13 +8,13 @@ window.__ModuleLoader__.load({ id: 'dsh-delete-chats', factory: (require) => {
 
   const en = {
     menu: 'Delete', title: 'Delete this chat permanently?', cancel: 'Cancel', close: 'Close', confirm: 'Delete',
-    body: '“{title}” will be removed from your list. Anything it is doing right now will stop. Its files are deleted for good. This cannot be undone.',
-    done: 'Chat deleted', scheduled: 'Chat removed. Its files will be deleted when it finishes closing.', failed: 'Could not delete this chat',
+    body: '“{title}” will be removed from your list. Anything it is doing right now will stop. Its files and any attachments no other chat uses are deleted for good. This cannot be undone.',
+    done: 'Chat deleted', partly: 'Chat deleted, but some of its attachments or saved data could not be removed', failed: 'Could not delete this chat',
   }
   const zh = {
     menu: '删除', title: '永久删除此会话？', cancel: '取消', close: '关闭', confirm: '删除',
-    body: '“{title}”将从列表中移除，正在进行的任务会停止，文件将被永久删除，且无法恢复。',
-    done: '会话已删除', scheduled: '会话已移除，其文件将在会话关闭后删除。', failed: '无法删除此会话',
+    body: '“{title}”将从列表中移除，正在进行的任务会停止，文件以及其他会话未使用的附件将被永久删除，且无法恢复。',
+    done: '会话已删除', partly: '会话已删除，但部分附件或缓存数据未能清除', failed: '无法删除此会话',
   }
 
   function apply(ctx) {
@@ -32,17 +32,27 @@ window.__ModuleLoader__.load({ id: 'dsh-delete-chats', factory: (require) => {
       return result.value
     }
 
+    /** Unsent drafts and panel settings the app keeps on screen's side, under names that end in the chat's id. */
+    function forget(ids) {
+      try {
+        for (const key of Object.keys(localStorage)) if (ids.some((id) => key.endsWith(id))) localStorage.removeItem(key)
+      } catch {
+        // Storage can be switched off; then nothing was kept there.
+      }
+    }
+
     async function remove(sessionId) {
       // The app's own archive also closes the chat if it is the one on screen.
       await ctx.uiWorkspace.archiveSession(sessionId, { stopActivity: true })
-      let state
+      let result
       try {
-        state = (await call('deleteForever', sessionId)).state
+        result = await call('deleteForever', sessionId)
       } catch (error) {
         await ctx.uiWorkspace.unarchiveSession(sessionId).catch(() => {})
         throw error
       }
-      ctx.contextMenus.notify(t(state === 'deleted' ? 'done' : 'scheduled'), true)
+      forget(result.deleted)
+      ctx.contextMenus.notify(t(result.complete ? 'done' : 'partly'), result.complete)
     }
 
     function Form({ target }) {
